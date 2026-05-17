@@ -1,0 +1,24 @@
+post_urls = [
+    "https://www.threads.com/@_naxsh98/post/DYNRp6nGOLf",
+    "https://www.threads.com/@jeroendijk69/post/DYNSW-kgW7b",
+    "https://www.threads.com/@sshrifah/post/DYMq430GiX2",
+    "https://www.threads.com/@yana.norlianaa/post/DYNQ4CWkykM",
+    "https://www.threads.com/@niningsyn_/post/DYM6-wyifHi",
+    "https://www.threads.com/@robertosuhendra/post/DYNPDl6mdcf",
+    "https://www.threads.com/@saifulramli_/post/DYNIjTmlLer",
+    "https://www.threads.com/@hannieeeqsmnaa_/post/DYNJA33lL_W",
+    "https://www.threads.com/@zzatymasri/post/DYMjMjCmGse",
+    "https://www.threads.com/@azizanazizmy/post/DYNGrjtCf2J",
+    "https://www.threads.com/@itsharis_8/post/DYMzH_mEzEG",
+    "https://www.threads.com/@azizanazizmy/post/DYNGeoSCc0x",
+    "https://www.threads.com/@stevlicious/post/DYM31FGiQeT",
+    "https://www.threads.com/@winzatanazon/post/DYNGGYck6IF",
+    "https://www.threads.com/@maryfranceess/post/DYNFfL6jyLj",
+    "https://www.threads.com/@i.zzatulnabila/post/DYM-ZpHgaxZ",
+    "https://www.threads.com/@azizanazizmy/post/DYNESmrCV26",
+    "https://www.threads.com/@amal_amsyar94/post/DYMw-xikWGl",
+    "https://www.threads.com/@azizanazizmy/post/DYNECLPiUml",
+    "https://www.threads.com/@hidayahshrn/post/DYMa8AaoHQB"
+]
+
+seen_urls = set(post_urls)
