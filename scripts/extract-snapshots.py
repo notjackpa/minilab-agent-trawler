@@ -150,6 +150,7 @@ def extract_post_data(file_path, post_id):
     #     - time [ref=xxx]:
     #       - generic "about an hour ago" [ref=xxx]: 1h
     lines = raw.split("\n")
+    target_url_line = None
     for i, line in enumerate(lines):
         if f'/post/{post_id}' in line and '/url:' in line:
             # Look forward 1-4 lines for the time element
@@ -167,6 +168,7 @@ def extract_post_data(file_path, post_id):
                             break
                     break
             if found_time:
+                target_url_line = i  # anchor for content extraction
                 break  # Found the body occurrence, stop searching
     
     # ── Step 3: Extract engagement metrics ──
@@ -208,28 +210,32 @@ def extract_post_data(file_path, post_id):
     #     - text: post paragraph 2
     #   - button "Like N"
     
-    lines = raw.split("\n")
     post_text_parts = []
-    
-    # Find the start index: the "More" button that appears after the timestamp
-    # Look for the pattern: time link → time element → "More" button
+
+    # Find the start index: the "More" button after the TARGET post's timestamp.
+    # anchor from target_url_line so we skip any parent post that appears above.
     start_idx = None
-    for i, line in enumerate(lines):
-        # Look for the "More" button that's right after a time element
-        if '- button "More" [ref=' in line:
-            # Check if there's a time element nearby (within 5 lines before)
-            for j in range(max(0, i - 5), i):
-                if 'time [' in lines[j] or 'generic "' in lines[j] and 'hours ago' in lines[j]:
-                    start_idx = i
-                    break
-            if start_idx:
+    if target_url_line is not None:
+        for i in range(target_url_line, min(target_url_line + 20, len(lines))):
+            if '- button "More"' in lines[i]:
+                start_idx = i
                 break
-    
+
     if start_idx is None:
-        # Fallback: look for the first "More" button after the post URL
+        # Fallback: first "More" button near any time element
+        for i, line in enumerate(lines):
+            if '- button "More" [ref=' in line:
+                for j in range(max(0, i - 5), i):
+                    if 'time [' in lines[j] or ('generic "' in lines[j] and 'hours ago' in lines[j]):
+                        start_idx = i
+                        break
+                if start_idx:
+                    break
+
+    if start_idx is None:
+        # Last resort: first "More" button after the post URL
         for i, line in enumerate(lines):
             if f'/post/{post_id}' in line:
-                # Find the next "More" button after this line
                 for j in range(i, min(i + 20, len(lines))):
                     if '- button "More"' in lines[j]:
                         start_idx = j
@@ -287,13 +293,16 @@ def extract_post_data(file_path, post_id):
         if text_match:
             text = text_match.group(1).strip()
             if text and text not in skip_texts:
-                post_text_parts.append(text)
+                post_text_parts.extend(split_inline_bullets(text))
             continue
         
         # Extract text from "generic [ref=xxx]: content" lines
         generic_match = re.match(r'^\s*- generic \[ref=\w+\]:\s+(.+)$', stripped)
         if generic_match:
             text = generic_match.group(1).strip()
+            # Strip outer quotes if present (snapshot wraps some strings in "...")
+            if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+                text = text[1:-1].strip()
             if text and not text.startswith("http") and text not in skip_texts:
                 # Skip view counts
                 if re.match(r'^\d+\.?\d*[KMB]?\s*views?$', text, re.IGNORECASE):
@@ -301,15 +310,10 @@ def extract_post_data(file_path, post_id):
                 # Skip short time-only generics
                 if re.match(r'^\d+h$', text):
                     continue
-                post_text_parts.append(text)
-            continue
-        
-        # Extract text from quoted strings in generic elements
-        quoted_match = re.match(r'^\s*- generic \[ref=\w+\]:\s+"(.+)"$', stripped)
-        if quoted_match:
-            text = quoted_match.group(1).strip()
-            if text and text not in skip_texts:
-                post_text_parts.append(text)
+                # Skip page counter fragments ("2", "10", "/")
+                if re.match(r'^\d+$', text) or text == '/':
+                    continue
+                post_text_parts.extend(split_inline_bullets(text))
             continue
     
     # Clean up: remove duplicates and very short fragments
@@ -323,6 +327,14 @@ def extract_post_data(file_path, post_id):
     result["content"] = "\n".join(cleaned)
     
     return result
+
+
+def split_inline_bullets(text):
+    """Split concatenated bullets like 'intro * item1 * item2' or '• a • b • c' into separate lines."""
+    if re.search(r'\s+[•*]', text):
+        parts = re.split(r'\s+(?=[•*])', text)
+        return [p.strip() for p in parts if p.strip()]
+    return [text]
 
 
 def parse_number(s):
